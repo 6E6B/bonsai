@@ -11,7 +11,7 @@ const BROWSER: WindowButtons = { style: "builtin", start: [], end: ["minimize", 
 
 /** The window's title bar (native decorations are off): the app name, version, `center` (the
  * command bar trigger, centered on the window), `children` (buttons on the right) and window
- * controls. The side columns share the leftover width equally so `center` stays centered. Empty space drags the window; double-click
+ * controls. The side columns share the leftover width equally so `center` stays centered, but never shrink below their content: on a narrow window `center` narrows instead of being covered. Empty space drags the window; double-click
  * maximizes. Only elements that carry `data-tauri-drag-region` themselves drag, so the label and
  * its parts carry it too.
  *
@@ -52,7 +52,7 @@ export function TitleBar(props: ParentProps<{ center?: JSX.Element }>) {
     <header
       data-tauri-drag-region
       data-window-corner="top"
-      class="grid h-(--titlebar-h) shrink-0 grid-cols-[1fr_minmax(0,36rem)_1fr] items-stretch border-b border-line bg-deep"
+      class="grid h-(--titlebar-h) shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,36rem)_minmax(max-content,1fr)] items-stretch border-b border-line bg-deep"
     >
       <div data-tauri-drag-region class="flex min-w-0 items-center">
         {controls(buttons()?.start ?? [])}
