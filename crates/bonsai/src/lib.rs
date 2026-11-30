@@ -40,6 +40,8 @@ pub fn run() {
 
     let handler = builder.invoke_handler();
     let result = tauri::Builder::default()
+        // First, so a second launch exits before it opens the store or the vault lock.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| desktop::show(app)))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(desktop::plugin())
