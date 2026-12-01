@@ -8,13 +8,16 @@ import { calls, commands } from "./bindings"
 import { bookmarkFixture } from "./bookmark-fixture"
 import { appendChat, games, people, prependChat } from "./fixtures"
 
-const showBookmarks = new URLSearchParams(location.search).has("bookmarks")
+const params = new URLSearchParams(location.search)
+const showBookmarks = params.has("bookmarks")
 export const [shell] = createStore({
   ...browserShell,
+  uiScale: Number(params.get("zoom")) || browserShell.uiScale,
+  pluginWrote: params.has("plugin-wrote") ? Date.now() / 1000 : null,
   wiki: false,
   look: { ...browserShell.look, drawer: showBookmarks },
 })
-const playing = new URLSearchParams(location.search).get("playing")
+const playing = params.get("playing")
 export const [friends] = createStore({
   ...browserFriends,
   friends: people.map((person, index) => {

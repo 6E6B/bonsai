@@ -10,6 +10,7 @@ export default defineConfig({
     "side-panels.spec.ts",
     "bookmarks.spec.ts",
     "trusted-friends.spec.ts",
+    "titlebar.spec.ts",
   ],
   fullyParallel: false,
   workers: 1,

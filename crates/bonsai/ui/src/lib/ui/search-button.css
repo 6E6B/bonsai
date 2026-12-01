@@ -1,9 +1,12 @@
 @layer components {
   [data-component="search-button"] {
     display: flex;
+    container: search-button / inline-size;
     align-items: center;
     gap: 8px;
     width: 100%;
+    min-width: 0;
+    overflow: hidden;
     height: var(--control-md);
     padding: 0 6px 0 10px;
     border: 0;
@@ -27,5 +30,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @container search-button (width < 7rem) {
+    [data-component="search-button"] [data-component="kbd"] {
+      display: none;
+    }
   }
 }
