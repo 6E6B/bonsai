@@ -39,7 +39,15 @@ pub fn run() {
     }
 
     let handler = builder.invoke_handler();
-    let result = tauri::Builder::default()
+    let app = tauri::Builder::default()
+        // First, so a second launch exits before it opens the store or the vault lock.
+        .plugin(
+            tauri_plugin_single_instance::Builder::new()
+                // D-Bus names cannot have a segment starting with a digit.
+                .dbus_id("io.github._6e6b.bonsai")
+                .callback(desktop::on_second_launch)
+                .build(),
+        )
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(desktop::plugin())
@@ -123,9 +131,10 @@ pub fn run() {
             vault::start_system_lock(app.handle().clone());
             Ok(())
         })
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(e) = result {
-        tracing::error!("app exited with an error: {e}");
+    match app {
+        Ok(app) => app.run(desktop::on_run_event),
+        Err(e) => tracing::error!("app exited with an error: {e}"),
     }
 }
