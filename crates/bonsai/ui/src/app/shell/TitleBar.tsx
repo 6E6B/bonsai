@@ -11,8 +11,10 @@ const BROWSER: WindowButtons = { style: "builtin", start: [], end: ["minimize", 
 
 /** The window's title bar (native decorations are off): the app name, version, `center` (the
  * command bar trigger, centered on the window), `children` (buttons on the right) and window
- * controls. The side columns share the leftover width equally so `center` stays centered. Empty space drags the window; double-click
- * maximizes. Only elements that carry `data-tauri-drag-region` themselves drag, so the label and
+ * controls. The side columns share the leftover width equally when space permits. At narrow
+ * widths the search narrows, and at high zoom the app label gives its space to the controls.
+ * Empty space drags the window; double-click maximizes. Only elements that carry
+ * `data-tauri-drag-region` themselves drag, so the label and
  * its parts carry it too.
  *
  * On Linux the buttons follow the desktop: its symbolic icons, styled like Adwaita or Breeze,
@@ -52,14 +54,14 @@ export function TitleBar(props: ParentProps<{ center?: JSX.Element }>) {
     <header
       data-tauri-drag-region
       data-window-corner="top"
-      class="grid h-(--titlebar-h) shrink-0 grid-cols-[1fr_minmax(0,36rem)_1fr] items-stretch border-b border-line bg-deep"
+      class="@container grid h-(--titlebar-h) shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,36rem)_minmax(max-content,1fr)] items-stretch border-b border-line bg-deep"
     >
       <div data-tauri-drag-region class="flex min-w-0 items-center">
         {controls(buttons()?.start ?? [])}
         {/* The left inset matches the space above and below the text (bar minus border and line). */}
         <span
           data-tauri-drag-region
-          class="flex shrink-0 select-none items-baseline gap-1.5 pr-3 pl-[calc((var(--titlebar-h)_-_1px_-_var(--text-sm--line-height))_/_2)] text-sm"
+          class="flex shrink-0 select-none items-baseline gap-1.5 pr-3 pl-[calc((var(--titlebar-h)_-_1px_-_var(--text-sm--line-height))_/_2)] text-sm @max-[30rem]:hidden"
         >
           <span data-tauri-drag-region class="font-semibold text-fg">
             Bonsai

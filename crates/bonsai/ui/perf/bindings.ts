@@ -37,31 +37,31 @@ let trustedStatus: TrustedStatus = ["none", "sent", "received", "trusted", "unkn
   : "none"
 let trustedPeople = people.slice(0, 6)
 
+const shortcutKeys = new Map([
+  ["bookmark.toggle", "D"],
+  ["view.bookmarks", "B"],
+  ["palette.open", "K"],
+])
+
 const fixtures = {
   bookmarks: () => bookmarkFixture,
   prefs: () => [],
   plugins: () => [],
   remoteSearch: () => ({ loading: false, rows: [] }),
   commands: (): CommandInfo[] =>
-    catalog.commands.map((command) => ({
-      ...command,
-      arg: command.arg as CommandInfo["arg"],
-      shortcuts:
-        command.id === "bookmark.toggle" || command.id === "view.bookmarks"
-          ? [
-              {
-                kind: "chord",
-                ctrl: true,
-                shift: command.id === "view.bookmarks",
-                alt: false,
-                key: command.id === "bookmark.toggle" ? "D" : "B",
-                label: command.id === "bookmark.toggle" ? "Ctrl+D" : "Ctrl+Shift+B",
-              },
-            ]
+    catalog.commands.map((command) => {
+      const key = shortcutKeys.get(command.id)
+      const shift = command.id === "view.bookmarks"
+      return {
+        ...command,
+        arg: command.arg as CommandInfo["arg"],
+        shortcuts: key
+          ? [{ kind: "chord", ctrl: true, shift, alt: false, key, label: shift ? `Ctrl+Shift+${key}` : `Ctrl+${key}` }]
           : [],
-      rebound: false,
-      context: null,
-    })),
+        rebound: false,
+        context: null,
+      }
+    }),
   appearance: () => ({ mode: "dark", dark: "", light: "", fonts: [], background: null }),
   avatar3d: () => ({
     loading: false,
