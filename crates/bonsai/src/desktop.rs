@@ -10,7 +10,7 @@ use bonsai_core::Core;
 use bonsai_core::settings::Settings;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Window, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, Window, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 
 /// Passed to the app when the OS starts it at login, so `start_hidden` only applies then.
@@ -107,11 +107,32 @@ fn add_tray(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Brings the main window back from the tray or from behind other windows.
-pub fn show(app: &AppHandle) {
+fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+    }
+}
+
+pub fn on_second_launch(app: &AppHandle, args: Vec<String>, _cwd: String) {
+    // A login item can arrive after a manually launched or restored instance.
+    if args.iter().skip(1).any(|arg| arg == LOGIN_ARG) {
+        return;
+    }
+    // Queue the request after startup even when the plugin calls us on the main thread.
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let app = handle.clone();
+        let _ = handle.run_on_main_thread(move || show(&app));
+    });
+}
+
+pub fn on_run_event(_app: &AppHandle, _event: RunEvent) {
+    // LaunchServices can reopen the running app without starting another process.
+    #[cfg(target_os = "macos")]
+    if matches!(_event, RunEvent::Reopen { .. }) {
+        show(_app);
     }
 }
 
