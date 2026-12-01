@@ -91,6 +91,12 @@ const NARROW = 1280
  * panels don't take a third of the window. */
 const OWN_PANEL = ["/marketplace", "/inventory", "/settings"]
 const hasOwnPanel = (path: string) => OWN_PANEL.some((p) => path === p || path.startsWith(`${p}/`))
+/** The page keeps at least this much width (CSS px) beside the drawer; every screen fits from
+ * here (Avatar is the widest). With less, the drawer steps aside without changing its saved
+ * preference, and its toggle shows it over the page instead. */
+const PAGE_MIN = 720
+/** The drawer and item preview are both `w-72`. */
+const PANEL_W = 288
 
 export function Layout(props: ParentProps) {
   useUpdates()
@@ -112,6 +118,15 @@ export function Layout(props: ParentProps) {
     return mode === "collapsed"
   }
   const drawer = () => shell.look.drawer
+  /** Width of the column holding the page and drawer, kept by a ResizeObserver. */
+  const [columnWidth, setColumnWidth] = createSignal(Number.POSITIVE_INFINITY)
+  const roomy = () => columnWidth() >= PAGE_MIN + PANEL_W * (preview() ? 2 : 1)
+  /** Without room, the drawer shows over the page only while toggled on. Not saved. */
+  const [peek, setPeek] = createSignal(false)
+  createEffect(() => {
+    if (roomy()) setPeek(false)
+  })
+  const drawerShown = () => (roomy() ? drawer() : peek())
 
   const here = () => location.pathname + location.search
   // True while a Ctrl+click is being handled, so commands that open a place open it in a
@@ -449,7 +464,8 @@ export function Layout(props: ParentProps) {
     }),
     handle("view.bookmarks", () => {
       setDrawerState("tab", "bookmarks")
-      if (!drawer()) void runBackend("settings.set", "drawer on")
+      if (!roomy()) setPeek(true)
+      else if (!drawer()) void runBackend("settings.set", "drawer on")
     }),
     handle("playlist.new", newPlaylist),
     handle("playlist.rename", renamePlaylist),
@@ -526,7 +542,7 @@ export function Layout(props: ParentProps) {
     handle("help.shortcuts", () => dialog.show(() => <ShortcutsDialog />, { title: "Keyboard shortcuts", size: "lg" })),
     // Saved, so the window opens the same way next time.
     handle("view.sidebar", () => runBackend("settings.set", `sidebar_mode ${compact() ? "expanded" : "collapsed"}`)),
-    handle("view.drawer", () => runBackend("settings.set", "drawer")),
+    handle("view.drawer", () => (roomy() ? runBackend("settings.set", "drawer") : setPeek((p) => !p))),
     handle("view.zoom_in", () => zoomBy(1)),
     handle("view.zoom_out", () => zoomBy(-1)),
     handle("view.zoom_reset", () => setZoom(1)),
@@ -650,6 +666,12 @@ export function Layout(props: ParentProps) {
   let column: HTMLDivElement | undefined
   const [strip, setStrip] = createSignal<HTMLElement>()
   onMount(() => setStrip(column?.querySelector<HTMLElement>('[data-component="tab-strip"]') ?? undefined))
+  onMount(() => {
+    if (!column) return
+    const observer = new ResizeObserver(([entry]) => setColumnWidth(entry.contentRect.width))
+    observer.observe(column)
+    onCleanup(() => observer.disconnect())
+  })
   const scrolls = new Map<string, number>()
   const restoreScroll = (key: string, y: number) => {
     let tries = 0
@@ -761,7 +783,7 @@ export function Layout(props: ParentProps) {
       class="flex h-full min-h-0 flex-col bg-deep text-fg"
     >
       <TitleBar center={<TopSearch />}>
-        <TopBar drawer={drawer()} />
+        <TopBar drawer={drawerShown()} />
       </TitleBar>
       <div class="flex min-h-0 flex-1">
         <AccountRail />
@@ -772,7 +794,7 @@ export function Layout(props: ParentProps) {
               <Backdrop background={shownBackground()} strip={strip()} />
               <TabBar />
               {/* Its last panel (page, preview or drawer) takes the bottom-right corner. */}
-              <div data-window-corner="bottom-right-last" class="flex min-h-0 flex-1">
+              <div data-window-corner="bottom-right-last" class="relative flex min-h-0 flex-1">
                 <main
                   ref={main}
                   data-scroller
@@ -807,8 +829,8 @@ export function Layout(props: ParentProps) {
                     </aside>
                   )}
                 </Show>
-                <Show when={drawer()}>
-                  <Drawer />
+                <Show when={drawerShown()}>
+                  <Drawer overlay={!roomy()} />
                 </Show>
               </div>
             </div>
