@@ -2,6 +2,40 @@ import { expect, test } from "@playwright/test"
 
 const drawerName = "Friends, chat and bookmarks"
 
+test("the drawer frees space for an item preview and keeps its rounded corner as an overlay", async ({ page }) => {
+  await page.setViewportSize({ width: 1150, height: 720 })
+  await page.goto("/marketplace?rows=8&bookmarks=1")
+  const drawer = page.getByRole("complementary", { name: drawerName })
+  const preview = page.getByRole("complementary", { name: "Item preview" })
+  const pageWidth = () => page.locator("main").evaluate((element) => element.getBoundingClientRect().width)
+  await expect(drawer).toBeVisible()
+  const widthWithDrawer = await pageWidth()
+  expect(widthWithDrawer).toBeGreaterThanOrEqual(720)
+
+  await page
+    .locator('[data-component="tile"]')
+    .first()
+    .click({ modifiers: ["Control"] })
+  await expect(preview).toBeVisible()
+  await expect(drawer).toHaveCount(0)
+  await expect.poll(pageWidth).toBe(widthWithDrawer)
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.frame = "rounded"
+    document.documentElement.style.setProperty("--window-radius", "12px")
+    document.querySelector("[data-status-bar]")?.removeAttribute("data-status-bar")
+  })
+  await page.getByRole("button", { name: "Show bookmarks" }).click()
+  await expect(drawer).toHaveCSS("position", "absolute")
+  await expect(drawer).toHaveCSS("border-bottom-right-radius", "12px")
+  expect(await pageWidth()).toBe(widthWithDrawer)
+
+  await page.getByRole("button", { name: "Toggle friends and chat" }).click()
+  await preview.getByRole("button", { name: "Close details" }).click()
+  await expect(drawer).toHaveCSS("position", "static")
+  expect(await pageWidth()).toBe(widthWithDrawer)
+})
+
 test("bookmarks group, filter and collapse in the drawer", async ({ page }) => {
   await page.goto("/marketplace?rows=8&bookmarks=1")
   const drawer = page.getByRole("complementary", { name: drawerName })

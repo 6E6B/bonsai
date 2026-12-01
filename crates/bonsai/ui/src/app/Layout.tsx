@@ -95,8 +95,8 @@ const hasOwnPanel = (path: string) => OWN_PANEL.some((p) => path === p || path.s
  * here (Avatar is the widest). With less, the drawer steps aside without changing its saved
  * preference, and its toggle shows it over the page instead. */
 const PAGE_MIN = 720
-/** The drawer's width (`w-72`). */
-const DRAWER_W = 288
+/** The drawer and item preview are both `w-72`. */
+const PANEL_W = 288
 
 export function Layout(props: ParentProps) {
   useUpdates()
@@ -120,7 +120,7 @@ export function Layout(props: ParentProps) {
   const drawer = () => shell.look.drawer
   /** Width of the column holding the page and drawer, kept by a ResizeObserver. */
   const [columnWidth, setColumnWidth] = createSignal(Number.POSITIVE_INFINITY)
-  const roomy = () => columnWidth() - DRAWER_W >= PAGE_MIN
+  const roomy = () => columnWidth() >= PAGE_MIN + PANEL_W * (preview() ? 2 : 1)
   /** Without room, the drawer shows over the page only while toggled on. Not saved. */
   const [peek, setPeek] = createSignal(false)
   createEffect(() => {
@@ -829,13 +829,8 @@ export function Layout(props: ParentProps) {
                     </aside>
                   )}
                 </Show>
-                <Show when={drawer() && roomy()}>
-                  <Drawer />
-                </Show>
-                <Show when={!roomy() && peek()}>
-                  <div class="absolute inset-y-0 right-0 z-20 flex shadow-xl">
-                    <Drawer />
-                  </div>
+                <Show when={drawerShown()}>
+                  <Drawer overlay={!roomy()} />
                 </Show>
               </div>
             </div>

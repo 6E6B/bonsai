@@ -25,7 +25,7 @@ import {
 } from "~/lib/ui"
 
 /** The right-hand panel: friends by presence, and recent chats. Ctrl+\ toggles it. */
-export function Drawer() {
+export function Drawer(props: { overlay?: boolean }) {
   const tab = () => drawerState.tab
   const setTab = (value: string) => setDrawerState("tab", value)
   const online = () => friends.friends.filter((f) => f.presence !== "offline").length
@@ -36,6 +36,7 @@ export function Drawer() {
       aria-label="Friends, chat and bookmarks"
       data-scroller
       class="flex w-72 shrink-0 flex-col border-l border-line bg-canvas"
+      classList={{ "absolute inset-y-0 right-0 z-20 max-w-full shadow-xl": props.overlay }}
     >
       <Tabs
         class="px-3 pt-1"
